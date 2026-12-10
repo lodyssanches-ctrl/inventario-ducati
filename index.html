@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ducati | Inventario Tienda en Tiempo Real</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8f7f7; /* Blanco perla cálido claro */
+      color: #18181b;
+    }
+    .card-ducati {
+      background: #ffffff;
+      border: 1px solid #e4e4e7;
+      box-shadow: 0 2px 10px -2px rgba(24, 24, 27, 0.05);
+    }
+    .family-btn { transition: all 0.2s ease; cursor: pointer; }
+    .family-btn:hover { transform: translateY(-1px); border-color: #cc0000; }
+    .family-btn.active {
+      background: linear-gradient(135deg, #cc0000 0%, #990000 100%);
+      color: #ffffff;
+      border-color: #990000;
+      box-shadow: 0 6px 14px -3px rgba(204, 0, 0, 0.32);
+    }
+    .family-btn.active .fam-badge {
+      background-color: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
+    .kpi-btn { transition: all 0.2s ease; cursor: pointer; text-align: left; }
+    .kpi-btn:hover {
+      transform: translateY(-2px);
+      border-color: #cc0000;
+      box-shadow: 0 8px 18px -4px rgba(204, 0, 0, 0.12);
+    }
+    .kpi-btn.active {
+      background-color: #fef2f2;
+      border-color: #cc0000;
+      box-shadow: 0 0 0 2px rgba(204, 0, 0, 0.2);
+    }
+    .pulse-dot { animation: pulse 2s infinite; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.2); }
+    }
+    @media print {
+      body { background: #ffffff !important; padding-bottom: 0; }
+      .no-print { display: none !important; }
+      .card-ducati { box-shadow: none !important; border: 1px solid #d4d4d8 !important; break-inside: avoid; }
+      header { background: #cc0000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-12">
+
+  <!-- Barra Superior Ducati (Tonos Claros + Rojo Ducati Corse) -->
+  <header class="bg-gradient-to-r from-[#cc0000] via-[#b80000] to-[#18181b] text-white shadow-sm border-b-2 border-[#cc0000]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <!-- Emblema Escudo Ducati Minimalista -->
+        <div class="w-10 h-11 rounded-b-full rounded-t-md bg-white text-[#cc0000] flex flex-col items-center justify-center shadow-xs border border-red-200 shrink-0">
+          <span class="text-[8px] font-extrabold tracking-widest uppercase">DUCATI</span>
+          <div class="w-6 h-0.5 bg-[#cc0000] my-0.5 rounded-full"></div>
+          <span class="text-[7px] font-bold text-zinc-800">CORSE</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-red-200 pulse-dot"></span>
+            <span id="syncStatusHeader" class="text-[11px] font-semibold uppercase tracking-wider text-red-100">Sincronizando inventario tienda...</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Ducati — Inventario Tienda</h1>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <span id="lastUpdated" class="text-xs bg-black/35 border border-white/20 rounded-lg px-3 py-2 text-zinc-100 font-medium">
+          Actualizando...
+        </span>
+
+        <button onclick="manualRefresh()" title="Sincronizar ahora con Google Sheets" class="bg-white/15 hover:bg-white/25 text-white border border-white/25 font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
+          <svg id="refreshIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Actualizar</span>
+        </button>
+
+        <button onclick="window.print()" title="Exportar o imprimir reporte en PDF" class="bg-white text-[#cc0000] hover:bg-red-50 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-lg shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          <span>Exportar PDF</span>
+        </button>
+
+        <button onclick="toggleConfigDrawer()" title="Configurar enlace de Google Sheets" class="bg-black/40 hover:bg-black/65 text-white border border-white/20 font-semibold text-xs sm:text-sm px-3 py-2 rounded-lg transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span class="hidden sm:inline">Fuente</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-5">
+
+    <!-- Panel Oculto de Configuración -->
+    <section id="configDrawer" class="hidden no-print card-ducati rounded-xl p-4 space-y-3 bg-red-50/50 border-red-200">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="text-xs text-zinc-700">
+          <span class="font-bold uppercase text-[#cc0000] block">Conexión a Google Sheets — Pestaña "Inventario Tienda"</span>
+          <span>Sincronización automática cada 10s (excluye columnas de precios):</span>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2 flex-1 max-w-2xl">
+          <input id="csvUrlInput" type="url"
+            class="flex-1 text-xs px-3 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-900 focus:outline-none focus:ring-2 focus:ring-[#cc0000]" />
+          <button onclick="saveCsvUrl()" class="bg-[#cc0000] hover:bg-[#a30000] text-white text-xs font-semibold px-4 py-2 rounded-lg transition cursor-pointer whitespace-nowrap">
+            Guardar y Conectar
+          </button>
+          <button onclick="copyShareableUrl()" class="bg-white hover:bg-zinc-100 text-zinc-900 border border-zinc-300 text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer whitespace-nowrap">
+            Copiar Link Compartible
+          </button>
+        </div>
+      </div>
+      <div id="syncErrorBox" class="hidden text-xs bg-amber-50 border border-amber-300 text-amber-900 rounded-lg px-3.5 py-2"></div>
+    </section>
+
+    <!-- Selector de Familia Ducati + Semáforo de Estatus de Unidad -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Vista por Familia Ducati -->
+      <div class="lg:col-span-6 card-ducati rounded-xl p-4 flex flex-col justify-between">
+        <div class="mb-2.5 flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-zinc-500">Gama / Familia Ducati</span>
+          <span class="text-[11px] text-zinc-400">Filtro independiente</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button id="btnFamALL" onclick="selectFamily('ALL')" class="family-btn active bg-zinc-50 border border-zinc-200 text-zinc-800 font-semibold text-xs py-2.5 px-2 rounded-xl flex items-center justify-center gap-1.5">
+            <span>Todas</span>
+            <span id="countFamALL" class="fam-badge px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-[#cc0000]">0</span>
+          </button>
+          <button id="btnFamMultistrada" onclick="selectFamily('Multistrada')" class="family-btn bg-zinc-50 border border-zinc-200 text-zinc-800 font-semibold text-xs py-2.5 px-2 rounded-xl flex items-center justify-center gap-1.5">
+            <span>Multistrada</span>
+            <span id="countFamMultistrada" class="fam-badge px-2 py-0.5 rounded-full text-xs font-bold bg-zinc-200 text-zinc-800">0</span>
+          </button>
+          <button id="btnFamDesertX" onclick="selectFamily('Desert X')" class="family-btn bg-zinc-50 border border-zinc-200 text-zinc-800 font-semibold text-xs py-2.5 px-2 rounded-xl flex items-center justify-center gap-1.5">
+            <span>Desert X</span>
+            <span id="countFamDesertX" class="fam-badge px-2 py-0.5 rounded-full text-xs font-bold bg-zinc-200 text-zinc-800">0</span>
+          </button>
+          <button id="btnFamNakedSport" onclick="selectFamily('NakedSport')" class="family-btn bg-zinc-50 border border-zinc-200 text-zinc-800 font-semibold text-xs py-2.5 px-2 rounded-xl flex items-center justify-center gap-1.5">
+            <span>Sport/Naked</span>
+            <span id="countFamNakedSport" class="fam-badge px-2 py-0.5 rounded-full text-xs font-bold bg-zinc-200 text-zinc-800">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Semáforo de Documentación / Estatus Físico -->
+      <div class="lg:col-span-6 card-ducati rounded-xl p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-zinc-500">Estatus de Documentación en Tienda</span>
+          <span class="text-[11px] text-[#cc0000] font-medium no-print">Toca para filtrar</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button id="btnSemVERDE" onclick="selectSemaphore('VERDE')" class="kpi-btn rounded-xl p-2.5 border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/70 flex items-center justify-between">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                <span class="text-xs font-bold text-emerald-950">Emplacadas</span>
+              </div>
+              <span class="text-[11px] text-emerald-700 block mt-0.5">VIN + Placa</span>
+            </div>
+            <span id="semVerdeCount" class="text-xl font-extrabold text-emerald-900">0</span>
+          </button>
+
+          <button id="btnSemAMBAR" onclick="selectSemaphore('AMBAR')" class="kpi-btn rounded-xl p-2.5 border border-amber-200 bg-amber-50/70 hover:bg-amber-100/70 flex items-center justify-between">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                <span class="text-xs font-bold text-amber-950">Sin Placa</span>
+              </div>
+              <span class="text-[11px] text-amber-700 block mt-0.5">Con VIN asignado</span>
+            </div>
+            <span id="semAmbarCount" class="text-xl font-extrabold text-amber-900">0</span>
+          </button>
+
+          <button id="btnSemROJO" onclick="selectSemaphore('ROJO')" class="kpi-btn rounded-xl p-2.5 border border-red-200 bg-red-50/70 hover:bg-red-100/70 flex items-center justify-between">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#cc0000]"></span>
+                <span class="text-xs font-bold text-red-950">Por Asignar</span>
+              </div>
+              <span class="text-[11px] text-red-700 block mt-0.5">Sin VIN / Tránsito</span>
+            </div>
+            <span id="semRojoCount" class="text-xl font-extrabold text-[#cc0000]">0</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Barra Flotante de Filtros Activos -->
+    <section id="activeFiltersBar" class="hidden no-print bg-red-50 border border-red-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-[#cc0000] mr-1">Filtros activos:</span>
+        <div id="activeFilterChips" class="flex flex-wrap items-center gap-2"></div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="#detalleSection" class="bg-white hover:bg-zinc-50 text-zinc-800 border border-zinc-300 text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+          Ver tabla abajo &darr;
+        </a>
+        <button onclick="resetFilters()" class="bg-[#cc0000] hover:bg-[#990000] text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 shadow-xs">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+          Borrar todos los filtros
+        </button>
+      </div>
+    </section>
+
+    <!-- KPIs por Año / Generación -->
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+      <button id="btnYearALL" onclick="selectYearFilter('ALL')" class="card-ducati kpi-btn active rounded-xl p-4 border-l-4 border-l-[#cc0000]">
+        <div class="flex items-center justify-between">
+          <p id="kpiTotalLabel" class="text-xs font-semibold uppercase text-zinc-500">Total Unidades</p>
+          <span class="text-[11px] font-medium text-[#cc0000] no-print">Todos &rarr;</span>
+        </div>
+        <p id="kpiTotal" class="text-3xl font-extrabold text-zinc-900 mt-1">0</p>
+        <p class="text-xs text-zinc-500 mt-0.5">100% de la selección</p>
+      </button>
+
+      <button id="btnYear2027" onclick="selectYearFilter('2027')" class="card-ducati kpi-btn rounded-xl p-4 border-l-4 border-l-zinc-900">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold uppercase text-zinc-500">Año 2027</p>
+          <span class="text-[11px] font-medium text-[#cc0000] no-print">Ver &rarr;</span>
+        </div>
+        <p id="kpi2027" class="text-3xl font-extrabold text-zinc-900 mt-1">0</p>
+        <p id="kpi2027Pct" class="text-xs text-zinc-500 mt-0.5">0%</p>
+      </button>
+
+      <button id="btnYear2026" onclick="selectYearFilter('2026')" class="card-ducati kpi-btn rounded-xl p-4 border-l-4 border-l-zinc-600">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold uppercase text-zinc-500">Año 2026</p>
+          <span class="text-[11px] font-medium text-[#cc0000] no-print">Ver &rarr;</span>
+        </div>
+        <p id="kpi2026" class="text-3xl font-extrabold text-zinc-900 mt-1">0</p>
+        <p id="kpi2026Pct" class="text-xs text-zinc-500 mt-0.5">0%</p>
+      </button>
+
+      <button id="btnYear2025" onclick="selectYearFilter('2025')" class="card-ducati kpi-btn rounded-xl p-4 border-l-4 border-l-red-400">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold uppercase text-zinc-500">Año 2025</p>
+          <span class="text-[11px] font-medium text-[#cc0000] no-print">Ver &rarr;</span>
+        </div>
+        <p id="kpi2025" class="text-3xl font-extrabold text-zinc-900 mt-1">0</p>
+        <p id="kpi2025Pct" class="text-xs text-zinc-500 mt-0.5">0%</p>
+      </button>
+
+      <button id="btnYear2024" onclick="selectYearFilter('2024')" class="card-ducati kpi-btn rounded-xl p-4 border-l-4 border-l-zinc-400 col-span-2 lg:col-span-1">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold uppercase text-zinc-500">Año 2024</p>
+          <span class="text-[11px] font-medium text-[#cc0000] no-print">Ver &rarr;</span>
+        </div>
+        <p id="kpi2024" class="text-3xl font-extrabold text-zinc-900 mt-1">0</p>
+        <p id="kpi2024Pct" class="text-xs text-zinc-500 mt-0.5">0%</p>
+      </button>
+    </section>
+
+    <!-- Gráficos Canvas Principales -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="card-ducati rounded-xl p-5">
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-zinc-900">Unidades por Modelo Ducati</h2>
+            <p class="text-xs text-zinc-500">Toca una barra para filtrar sus unidades disponibles</p>
+          </div>
+          <button id="clearChartModelo" onclick="clearChartFilter('modelo')" class="hidden no-print text-xs font-semibold bg-red-100 hover:bg-red-200 text-[#cc0000] px-2.5 py-1 rounded-lg transition cursor-pointer whitespace-nowrap">
+            &times; Quitar filtro
+          </button>
+        </div>
+        <div class="relative h-72">
+          <canvas id="chartModelo"></canvas>
+        </div>
+      </div>
+
+      <div class="card-ducati rounded-xl p-5">
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-zinc-900">Distribución por Color / Livery</h2>
+            <p class="text-xs text-zinc-500">Toca una barra para ver los modelos en ese color</p>
+          </div>
+          <button id="clearChartColor" onclick="clearChartFilter('color')" class="hidden no-print text-xs font-semibold bg-red-100 hover:bg-red-200 text-[#cc0000] px-2.5 py-1 rounded-lg transition cursor-pointer whitespace-nowrap">
+            &times; Quitar filtro
+          </button>
+        </div>
+        <div class="relative h-72">
+          <canvas id="chartColor"></canvas>
+        </div>
+      </div>
+
+      <div class="card-ducati rounded-xl p-5">
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-zinc-900">Unidades por Año Modelo</h2>
+            <p class="text-xs text-zinc-500">Toca un segmento para filtrar por año</p>
+          </div>
+          <button id="clearChartYear" onclick="clearChartFilter('year')" class="hidden no-print text-xs font-semibold bg-red-100 hover:bg-red-200 text-[#cc0000] px-2.5 py-1 rounded-lg transition cursor-pointer whitespace-nowrap">
+            &times; Quitar filtro
+          </button>
+        </div>
+        <div class="relative h-64">
+          <canvas id="chartYear"></canvas>
+        </div>
+      </div>
+
+      <div class="card-ducati rounded-xl p-5">
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-zinc-900">Estatus de Documentación (Semáforo)</h2>
+            <p class="text-xs text-zinc-500">Emplacadas vs. Sin placa vs. Por asignar VIN</p>
+          </div>
+          <button id="clearChartSemaforo" onclick="clearChartFilter('semaforo')" class="hidden no-print text-xs font-semibold bg-red-100 hover:bg-red-200 text-[#cc0000] px-2.5 py-1 rounded-lg transition cursor-pointer whitespace-nowrap">
+            &times; Quitar filtro
+          </button>
+        </div>
+        <div class="relative h-64">
+          <canvas id="chartSemaforo"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabla Compacta y Filtros -->
+    <section id="detalleSection" class="card-ducati rounded-xl overflow-hidden scroll-mt-4">
+      <div class="p-5 border-b border-zinc-100 bg-zinc-50/70 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="detalleTitle" class="text-base font-bold text-zinc-900">Detalle de Unidades Ducati</h2>
+              <span id="detalleBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#cc0000] text-white">0</span>
+            </div>
+            <p id="detalleSubtitle" class="text-xs text-zinc-500 mt-0.5">Toca cualquier fila para abrir la ficha técnica de la motocicleta</p>
+          </div>
+          <button onclick="resetFilters()" class="no-print text-xs font-semibold text-[#cc0000] bg-white border border-red-200 hover:bg-red-50 px-3 py-1.5 rounded-lg transition cursor-pointer self-start sm:self-auto">
+            Limpiar todos los filtros
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 no-print">
+          <select id="filterColor" onchange="applyFilters()" class="text-xs rounded-lg border border-zinc-200 bg-white px-3 py-2 text-zinc-800 focus:outline-none focus:ring-2 focus:ring-[#cc0000]">
+            <option value="ALL">Color: Todos</option>
+          </select>
+          <select id="filterYear" onchange="onYearSelectChange()" class="text-xs rounded-lg border border-zinc-200 bg-white px-3 py-2 text-zinc-800 focus:outline-none focus:ring-2 focus:ring-[#cc0000]">
+            <option value="ALL">Año: Todos</option>
+          </select>
+          <input id="filterSearch" type="text" oninput="applyFilters()" placeholder="Buscar modelo, VIN, placa o color..."
+            class="text-xs rounded-lg border border-zinc-200 bg-white px-3 py-2 text-zinc-800 focus:outline-none focus:ring-2 focus:ring-[#cc0000]" />
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-zinc-100/90 text-zinc-700 text-xs uppercase tracking-wider border-b border-zinc-200">
+              <th class="py-3 px-4 font-semibold">#</th>
+              <th class="py-3 px-4 font-semibold">Modelo Ducati</th>
+              <th class="py-3 px-4 font-semibold">Color / Livery</th>
+              <th class="py-3 px-4 font-semibold">Año</th>
+              <th class="py-3 px-4 font-semibold">VIN / Serial</th>
+              <th class="py-3 px-4 font-semibold">Placa</th>
+              <th class="py-3 px-4 font-semibold">Estatus</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryTableBody" class="divide-y divide-zinc-100 text-zinc-800"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Ficha Individual -->
+  <div id="vehicleModal" class="hidden fixed inset-0 z-50 bg-zinc-900/45 backdrop-blur-xs flex items-center justify-center p-4" onclick="closeVehicleModal(event)">
+    <div class="bg-white border border-zinc-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between border-b border-zinc-100 pb-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="modalFamilia" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-zinc-900 text-white"></span>
+            <span id="modalSemaforoBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold"></span>
+          </div>
+          <h3 id="modalTitulo" class="text-xl font-extrabold text-zinc-900 mt-1.5"></h3>
+        </div>
+        <button onclick="closeVehicleModal()" class="text-zinc-400 hover:text-zinc-700 text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+      <div id="modalContenido" class="grid grid-cols-2 gap-3 text-sm"></div>
+      <div class="pt-2 flex justify-end">
+        <button onclick="closeVehicleModal()" class="bg-[#cc0000] hover:bg-[#990000] text-white text-sm font-semibold px-4 py-2 rounded-lg cursor-pointer">
+          Cerrar ficha
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    Chart.register(ChartDataLabels);
+
+    // Enlace de tu hoja de cálculo "Ducati Ventas e Inventario"
+    const DEFAULT_SHEET_URL = "https://docs.google.com/spreadsheets/d/1HPoE_7RvBtS2EkLRk9IP7engAEDX0h7b9AgW0Q4Uc0k/edit";
+    const TARGET_SHEET_NAME = "Inventario Tienda";
+    const STORAGE_KEY = "ducati_inventario_sheet_v1";
+
+    // Respaldo inicial exacto de la pestaña "Inventario Tienda" (sin precios)
+    const FALLBACK_DATA = [
+      { id: "1", modelo: "PANIGALE V4 R", vin: "ZDMDAGZW3RB011661", color: "R LIVERY", year: "2024", placa: "" },
+      { id: "2", modelo: "HYPERMOTARD 698", vin: "ZDMBAS2N1SB003608", color: "RED", year: "2025", placa: "" },
+      { id: "3", modelo: "HYPERMOTARD 698", vin: "ZDMBAS2N7SB003516", color: "RED", year: "2025", placa: "" },
+      { id: "4", modelo: "MONSTER", vin: "ZDMMAMDT4SB011041", color: "RED", year: "2025", placa: "" },
+      { id: "5", modelo: "MONSTER", vin: "ZDMMAMDT8SB011043", color: "RED", year: "2025", placa: "" },
+      { id: "6", modelo: "MONSTER", vin: "ZDMMAMDT8SB011026", color: "RED", year: "2025", placa: "" },
+      { id: "7", modelo: "MONSTER", vin: "ZDMMAMDT3SB011015", color: "RED", year: "2025", placa: "" },
+      { id: "8", modelo: "DESMO 450 MX", vin: "ZDMRDWCK4TB001645", color: "RED", year: "2026", placa: "" },
+      { id: "9", modelo: "MULTISTRADA V4 RALLY RADAR", vin: "ZDMAAL4W0VB022579", color: "RED", year: "2027", placa: "AM8W41J" },
+      { id: "10", modelo: "MULTISTRADA V4 RALLY RADAR", vin: "ZDMAAL4W5VB022576", color: "JADE GREEN LIVERY", year: "2027", placa: "AM2R45J" },
+      { id: "11", modelo: "MULTISTRADA V4 RALLY RADAR", vin: "ZDMAAL4W3VB022575", color: "JADE GREEN LIVERY", year: "2027", placa: "AM2R49J" },
+      { id: "12", modelo: "DESERT X", vin: "ZDMXAUAT3VB001963", color: "MATT STAR WHITE SILK", year: "2027", placa: "AM2R46J" },
+      { id: "13", modelo: "DESERT X", vin: "ZDMXAUAT1VB001962", color: "MATT STAR WHITE SILK", year: "2027", placa: "AM8W42J" },
+      { id: "14", modelo: "DESERT X", vin: "ZDMXAUAT5VB001964", color: "MATT STAR WHITE SILK", year: "2027", placa: "AM8W40J" },
+      { id: "15", modelo: "MULTISTRADA V2 S", vin: "ZDMAAU9T8VB007168", color: "RED", year: "2027", placa: "AM2R47J" },
+      { id: "16", modelo: "MULTISTRADA V2 S", vin: "ZDMAAU9T4VB007202", color: "STORM GREEN", year: "2027", placa: "AM2R48J" },
+      { id: "17", modelo: "MULTISTRADA V2 S", vin: "", color: "NEGRO", year: "2024", placa: "" },
+      { id: "18", modelo: "MULTISTRADA V2 S", vin: "", color: "RED", year: "2024", placa: "" },
+      { id: "19", modelo: "DESERT X RALLY", vin: "", color: "RED", year: "2025", placa: "" },
+      { id: "20", modelo: "DESERT X", vin: "", color: "MATT STAR WHITE SILK", year: "2024", placa: "" }
+    ];
+
+    let rawInventory = [...FALLBACK_DATA];
+    let currentFilteredData = [...FALLBACK_DATA];
+    let activeFamily = "ALL"; // ALL | Multistrada | Desert X | NakedSport
+    let activeYear = "ALL";
+    let activeExactModel = "ALL";
+    let activeSemaphore = "ALL"; // ALL | VERDE | AMBAR | ROJO
+    let charts = {};
+
+    function getModelFamily(modelo) {
+      const m = (modelo || "").toUpperCase();
+      if (m.includes("MULTISTRADA")) return "Multistrada";
+      if (m.includes("DESERT")) return "Desert X";
+      return "NakedSport"; // Panigale, Hypermotard, Monster, Desmo 450 MX, Streetfighter, Scrambler
+    }
+
+    function getDocSemaphore(item) {
+      const hasVin = (item.vin || "").trim() !== "";
+      const hasPlaca = (item.placa || "").trim() !== "";
+
+      if (hasVin && hasPlaca) {
+        return {
+          code: "VERDE",
+          label: "Emplacada / Lista",
+          badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
+          dotClass: "bg-emerald-600"
+        };
+      }
+      if (hasVin && !hasPlaca) {
+        return {
+          code: "AMBAR",
+          label: "En Tienda (Sin Placa)",
+          badgeClass: "bg-amber-100 text-amber-800 border-amber-200",
+          dotClass: "bg-amber-500"
+        };
+      }
+      return {
+        code: "ROJO",
+        label: "Por Asignar VIN",
+        badgeClass: "bg-red-100 text-red-900 border-red-200",
+        dotClass: "bg-[#cc0000]"
+      };
+    }
+
+    function toggleConfigDrawer() {
+      document.getElementById("configDrawer").classList.toggle("hidden");
+    }
+
+    function getSheetUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const paramSheet = params.get("sheet");
+      if (paramSheet) return paramSheet.trim();
+      return localStorage.getItem(STORAGE_KEY) || DEFAULT_SHEET_URL;
+    }
+
+    function copyShareableUrl() {
+      const currentSheet = document.getElementById("csvUrlInput").value.trim() || DEFAULT_SHEET_URL;
+      const baseUrl = window.location.origin + window.location.pathname;
+      const shareUrl = `${baseUrl}?sheet=${encodeURIComponent(currentSheet)}`;
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        alert("Enlace compartible copiado al portapapeles.");
+      }).catch(() => {
+        prompt("Copia este enlace para compartirlo:", shareUrl);
+      });
+    }
+
+    function extractSheetId(url) {
+      const match = url.trim().match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      return match && !url.includes("/d/e/") ? match[1] : null;
+    }
+
+    function showError(msg) {
+      const box = document.getElementById("syncErrorBox");
+      if (!msg) {
+        box.classList.add("hidden");
+        box.textContent = "";
+      } else {
+        box.classList.remove("hidden");
+        box.innerHTML = msg;
+      }
+    }
+
+    function saveCsvUrl() {
+      const val = document.getElementById("csvUrlInput").value.trim();
+      if (!val) {
+        localStorage.removeItem(STORAGE_KEY);
+        document.getElementById("csvUrlInput").value = DEFAULT_SHEET_URL;
+      } else {
+        localStorage.setItem(STORAGE_KEY, val);
+      }
+      fetchLiveSheetData();
+    }
+
+    async function fetchCsvNoCache(url) {
+      const sep = url.includes("?") ? "&" : "?";
+      const bustUrl = `${url}${sep}_cb=${Date.now()}_${Math.random().toString(36).slice(2)}`;
+      const res = await fetch(bustUrl, {
+        cache: "no-store",
+        headers: { "Pragma": "no-cache", "Cache-Control": "no-cache" }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      if (text.trim().startsWith("<!DOCTYPE html") || text.includes("accounts.google.com")) {
+        throw new Error("Requiere publicación CSV.");
+      }
+      return Papa.parse(text, { skipEmptyLines: true }).data;
+    }
+
+    function fetchViaJsonp(sheetId, sheetName) {
+      return new Promise((resolve, reject) => {
+        const callbackName = "gvizCb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+        const script = document.createElement("script");
+        const timeout = setTimeout(() => { cleanup(); reject(new Error("Timeout")); }, 7000);
+
+        function cleanup() {
+          clearTimeout(timeout);
+          delete window[callbackName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[callbackName] = (response) => {
+          cleanup();
+          if (!response || response.status === "error") { reject(new Error("Error JSONP")); return; }
+          const rows = (response.table.rows || []).map(row =>
+            (row.c || []).map(cell => (cell && (cell.f !== undefined && cell.f !== null ? cell.f : cell.v)) || "")
+          );
+          resolve(rows);
+        };
+
+        script.onerror = () => { cleanup(); reject(new Error("Error red JSONP")); };
+        script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?sheet=${encodeURIComponent(sheetName)}&tqx=out:json;responseHandler:${callbackName}&_cb=${Date.now()}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    // Lee dinámicamente los dos bloques de "Inventario Tienda" ignorando columnas de precios
+    function parseDucatiRows(rows) {
+      const cleanRows = [];
+      let colMap = { modelo: 1, vin: 2, color: 3, year: 4, placa: 5 };
+
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const normalizedCells = r.map(c => String(c || "").trim().toUpperCase());
+
+        // Detectar encabezados ("MODELO", "VIN", "COLOR", "AÑO", "PLACA") tanto en el bloque 1 como en el bloque 2
+        const modIdx = normalizedCells.findIndex(c => c === "MODELO");
+        if (modIdx !== -1) {
+          const vinIdx = normalizedCells.findIndex(c => c === "VIN");
+          const colIdx = normalizedCells.findIndex(c => c === "COLOR");
+          const yrIdx = normalizedCells.findIndex(c => c === "AÑO" || c === "ANO");
+          const plcIdx = normalizedCells.findIndex(c => c === "PLACA");
+          colMap = {
+            modelo: modIdx,
+            vin: vinIdx !== -1 ? vinIdx : modIdx + 1,
+            color: colIdx !== -1 ? colIdx : modIdx + 2,
+            year: yrIdx !== -1 ? yrIdx : modIdx + 3,
+            placa: plcIdx !== -1 ? plcIdx : -1
+          };
+          continue;
+        }
+
+        const modeloVal = String(r[colMap.modelo] || "").trim();
+        if (!modeloVal || modeloVal.toUpperCase() === "TOTAL") continue;
+
+        const vinVal = String(r[colMap.vin] || "").trim();
+        const colorVal = String(r[colMap.color] || "").trim();
+        const yearVal = String(r[colMap.year] || "").trim();
+        const placaVal = colMap.placa !== -1 ? String(r[colMap.placa] || "").trim() : "";
+
+        // Validar que sea una fila de motocicleta real (tiene color o año válido)
+        if (!colorVal && !yearVal) continue;
+
+        cleanRows.push({
+          id: String(cleanRows.length + 1),
+          modelo: modeloVal,
+          vin: vinVal,
+          color: colorVal || "Sin especificar",
+          year: yearVal || "N/A",
+          placa: placaVal
+        });
+      }
+      return cleanRows;
+    }
+
+    async function fetchLiveSheetData() {
+      const rawUrl = getSheetUrl();
+      if (!rawUrl) { refreshUI(); return; }
+
+      const icon = document.getElementById("refreshIcon");
+      icon.classList.add("animate-spin");
+
+      try {
+        let rows = [];
+        const sheetId = extractSheetId(rawUrl);
+
+        if (sheetId) {
+          try {
+            const gvizCsvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(TARGET_SHEET_NAME)}`;
+            rows = await fetchCsvNoCache(gvizCsvUrl);
+          } catch (e) {
+            rows = await fetchViaJsonp(sheetId, TARGET_SHEET_NAME);
+          }
+        } else {
+          const csvUrl = rawUrl.includes("output=csv") ? rawUrl : `${rawUrl}${rawUrl.includes("?") ? "&" : "?"}output=csv`;
+          rows = await fetchCsvNoCache(csvUrl);
+        }
+
+        const cleanRows = parseDucatiRows(rows);
+        if (cleanRows.length > 0) {
+          rawInventory = cleanRows;
+          showError("");
+          document.getElementById("syncStatusHeader").textContent = `En Vivo • ${cleanRows.length} motocicletas en inventario`;
+          const now = new Date();
+          document.getElementById("lastUpdated").textContent = "Act. " + now.toLocaleTimeString("es-VE", {
+            hour: "2-digit", minute: "2-digit", second: "2-digit"
+          });
+        }
+        refreshUI();
+      } catch (err) {
+        console.error("Error sincronizando Ducati:", err);
+        document.getElementById("syncStatusHeader").textContent = "Modo Respaldo Local (20 motos)";
+        showError(`<strong>Aviso de sincronización:</strong> Para lectura en vivo desde cualquier dispositivo, en Google Sheets ve a <strong>Archivo &gt; Compartir &gt; Publicar en la web</strong>, elige la pestaña <em>Inventario Tienda</em> en formato <em>CSV</em> y pega ese enlace arriba.`);
+        refreshUI();
+      } finally {
+        setTimeout(() => icon.classList.remove("animate-spin"), 400);
+      }
+    }
+
+    function manualRefresh() { fetchLiveSheetData(); }
+
+    function selectFamily(fam) {
+      activeFamily = fam;
+      updateFamilyStyles();
+      applyFilters();
+    }
+
+    function updateFamilyStyles() {
+      document.getElementById("countFamALL").textContent = rawInventory.length;
+      document.getElementById("countFamMultistrada").textContent = rawInventory.filter(i => getModelFamily(i.modelo) === "Multistrada").length;
+      document.getElementById("countFamDesertX").textContent = rawInventory.filter(i => getModelFamily(i.modelo) === "Desert X").length;
+      document.getElementById("countFamNakedSport").textContent = rawInventory.filter(i => getModelFamily(i.modelo) === "NakedSport").length;
+
+      ["ALL", "Multistrada", "DesertX", "NakedSport"].forEach(key => {
+        const btn = document.getElementById(`btnFam${key}`);
+        const famMatch = key === "DesertX" ? "Desert X" : key;
+        if (btn) btn.classList.toggle("active", activeFamily === famMatch);
+      });
+    }
+
+    function selectSemaphore(code) {
+      activeSemaphore = activeSemaphore === code ? "ALL" : code;
+      updateSemaphoreStyles();
+      applyFilters(true);
+    }
+
+    function updateSemaphoreStyles() {
+      ["VERDE", "AMBAR", "ROJO"].forEach(c => {
+        const el = document.getElementById(`btnSem${c}`);
+        if (el) {
+          el.classList.toggle("ring-2", activeSemaphore === c);
+          el.classList.toggle("ring-[#cc0000]", activeSemaphore === c);
+        }
+      });
+    }
+
+    function selectYearFilter(yr) {
+      activeYear = (activeYear === yr && yr !== "ALL") ? "ALL" : yr;
+      document.getElementById("filterYear").value = activeYear;
+      updateYearStyles();
+      applyFilters(true);
+    }
+
+    function onYearSelectChange() {
+      activeYear = document.getElementById("filterYear").value;
+      updateYearStyles();
+      applyFilters(false);
+    }
+
+    function updateYearStyles() {
+      ["ALL", "2027", "2026", "2025", "2024"].forEach(y => {
+        const btn = document.getElementById(`btnYear${y}`);
+        if (btn) btn.classList.toggle("active", activeYear === y);
+      });
+    }
+
+    function clearChartFilter(type) {
+      if (type === "modelo") activeExactModel = "ALL";
+      if (type === "color") document.getElementById("filterColor").value = "ALL";
+      if (type === "year") {
+        activeYear = "ALL";
+        document.getElementById("filterYear").value = "ALL";
+      }
+      if (type === "semaforo") activeSemaphore = "ALL";
+      if (type === "family") activeFamily = "ALL";
+      if (type === "search") document.getElementById("filterSearch").value = "";
+      applyFilters(false);
+    }
+
+    function populateFilterOptions() {
+      const fillSelect = (id, key, prefix) => {
+        const select = document.getElementById(id);
+        const currentVal = select.value;
+        const uniqueVals = [...new Set(rawInventory.map(item => item[key]).filter(Boolean))].sort();
+        select.innerHTML = `<option value="ALL">${prefix}: Todos</option>` +
+          uniqueVals.map(v => `<option value="${v}">${v}</option>`).join("");
+        if (uniqueVals.includes(currentVal)) select.value = currentVal;
+      };
+
+      fillSelect("filterColor", "color", "Color");
+      fillSelect("filterYear", "year", "Año");
+    }
+
+    function resetFilters() {
+      activeFamily = "ALL";
+      activeYear = "ALL";
+      activeExactModel = "ALL";
+      activeSemaphore = "ALL";
+      document.getElementById("filterColor").value = "ALL";
+      document.getElementById("filterYear").value = "ALL";
+      document.getElementById("filterSearch").value = "";
+      applyFilters(false);
+    }
+
+    function updateActiveFiltersBar() {
+      const color = document.getElementById("filterColor").value;
+      const search = document.getElementById("filterSearch").value.trim();
+
+      document.getElementById("clearChartModelo").classList.toggle("hidden", activeExactModel === "ALL");
+      document.getElementById("clearChartColor").classList.toggle("hidden", color === "ALL");
+      document.getElementById("clearChartYear").classList.toggle("hidden", activeYear === "ALL");
+      document.getElementById("clearChartSemaforo").classList.toggle("hidden", activeSemaphore === "ALL");
+
+      const chips = [];
+      if (activeFamily !== "ALL") {
+        const famLabel = activeFamily === "NakedSport" ? "Sport / Naked" : activeFamily;
+        chips.push({ label: `Familia: ${famLabel}`, type: "family" });
+      }
+      if (activeExactModel !== "ALL") chips.push({ label: `Modelo: ${activeExactModel}`, type: "modelo" });
+      if (color !== "ALL") chips.push({ label: `Color: ${color}`, type: "color" });
+      if (activeYear !== "ALL") chips.push({ label: `Año: ${activeYear}`, type: "year" });
+      if (activeSemaphore !== "ALL") {
+        const semMap = { VERDE: "Emplacadas", AMBAR: "Sin Placa (Con VIN)", ROJO: "Por Asignar VIN" };
+        chips.push({ label: `Estatus: ${semMap[activeSemaphore]}`, type: "semaforo" });
+      }
+      if (search) chips.push({ label: `Búsqueda: "${search}"`, type: "search" });
+
+      const bar = document.getElementById("activeFiltersBar");
+      const container = document.getElementById("activeFilterChips");
+
+      if (chips.length === 0) {
+        bar.classList.add("hidden");
+        container.innerHTML = "";
+      } else {
+        bar.classList.remove("hidden");
+        container.innerHTML = chips.map(c => `
+          <button onclick="clearChartFilter('${c.type}')" title="Toca para quitar este filtro"
+            class="inline-flex items-center gap-1.5 bg-white hover:bg-red-50 text-zinc-900 border border-red-300 text-xs font-semibold px-3 py-1 rounded-full transition cursor-pointer">
+            <span>${c.label}</span>
+            <span class="text-[#cc0000] font-bold text-sm leading-none">&times;</span>
+          </button>
+        `).join("");
+      }
+    }
+
+    function applyFilters(scrollToDetail = false) {
+      const color = document.getElementById("filterColor").value;
+      const search = document.getElementById("filterSearch").value.toLowerCase().trim();
+
+      updateFamilyStyles();
+      updateYearStyles();
+      updateSemaphoreStyles();
+      updateActiveFiltersBar();
+
+      const familyBase = activeFamily === "ALL"
+        ? rawInventory
+        : rawInventory.filter(item => getModelFamily(item.modelo) === activeFamily);
+
+      updateKPIsAndSemaphores(familyBase);
+
+      const filtered = familyBase.filter(item => {
+        if (activeYear !== "ALL" && item.year !== activeYear) return false;
+        if (activeExactModel !== "ALL" && item.modelo !== activeExactModel) return false;
+        if (activeSemaphore !== "ALL" && getDocSemaphore(item).code !== activeSemaphore) return false;
+        if (color !== "ALL" && item.color !== color) return false;
+        if (search) {
+          const hay = `${item.modelo} ${item.vin} ${item.placa} ${item.color} ${item.year}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      currentFilteredData = filtered;
+      updateDetailHeader(filtered);
+      updateCharts(filtered);
+      renderTable(filtered);
+
+      if (scrollToDetail) {
+        document.getElementById("detalleSection").scrollIntoView({ behavior: "smooth" });
+      }
+    }
+
+    function updateKPIsAndSemaphores(data) {
+      const total = data.length;
+      const y2027 = data.filter(d => d.year === "2027").length;
+      const y2026 = data.filter(d => d.year === "2026").length;
+      const y2025 = data.filter(d => d.year === "2025").length;
+      const y2024 = data.filter(d => d.year === "2024").length;
+
+      const pct = (val) => total ? `${((val / total) * 100).toFixed(1)}%` : "0%";
+
+      const famLabel = activeFamily === "ALL" ? "Total Tienda" : `Total ${activeFamily === "NakedSport" ? "Sport/Naked" : activeFamily}`;
+      document.getElementById("kpiTotalLabel").textContent = famLabel;
+      document.getElementById("kpiTotal").textContent = total;
+      document.getElementById("kpi2027").textContent = y2027;
+      document.getElementById("kpi2027Pct").textContent = pct(y2027);
+      document.getElementById("kpi2026").textContent = y2026;
+      document.getElementById("kpi2026Pct").textContent = pct(y2026);
+      document.getElementById("kpi2025").textContent = y2025;
+      document.getElementById("kpi2025Pct").textContent = pct(y2025);
+      document.getElementById("kpi2024").textContent = y2024;
+      document.getElementById("kpi2024Pct").textContent = pct(y2024);
+
+      let verde = 0, ambar = 0, rojo = 0;
+      data.forEach(item => {
+        const s = getDocSemaphore(item).code;
+        if (s === "VERDE") verde++;
+        else if (s === "AMBAR") ambar++;
+        else rojo++;
+      });
+
+      document.getElementById("semVerdeCount").textContent = verde;
+      document.getElementById("semAmbarCount").textContent = ambar;
+      document.getElementById("semRojoCount").textContent = rojo;
+    }
+
+    function updateDetailHeader(filtered) {
+      const titleEl = document.getElementById("detalleTitle");
+      const badgeEl = document.getElementById("detalleBadge");
+      const subEl = document.getElementById("detalleSubtitle");
+
+      const famTag = activeFamily === "ALL" ? "Toda la Gama Ducati" : (activeFamily === "NakedSport" ? "Sport & Naked" : activeFamily);
+      const yrTag = activeYear !== "ALL" ? ` • Año ${activeYear}` : "";
+      const modTag = activeExactModel !== "ALL" ? ` • ${activeExactModel}` : "";
+      const semNames = { ALL: "", VERDE: " • Emplacadas", AMBAR: " • Sin Placa", ROJO: " • Por Asignar VIN" };
+
+      titleEl.textContent = `${famTag}${yrTag}${modTag}${semNames[activeSemaphore]}`;
+      badgeEl.textContent = `${filtered.length} ${filtered.length === 1 ? "moto" : "motos"}`;
+
+      if (filtered.length > 0) {
+        const resumenModelos = countBy(filtered, "modelo")
+          .map(([mod, cant]) => `${cant} ${mod}`)
+          .join(" • ");
+        subEl.textContent = `Desglose en tienda: ${resumenModelos}`;
+      } else {
+        subEl.textContent = "No hay motocicletas que coincidan con los filtros seleccionados.";
+      }
+    }
+
+    function countBy(arr, key) {
+      const map = {};
+      arr.forEach(item => {
+        const val = item[key] || "Sin especificar";
+        map[val] = (map[val] || 0) + 1;
+      });
+      return Object.entries(map).sort((a, b) => b[1] - a[1]);
+    }
+
+    function renderOrUpdateChart(canvasId, type, labels, datasets, extraOptions = {}) {
+      if (charts[canvasId]) {
+        charts[canvasId].data.labels = labels;
+        charts[canvasId].data.datasets = datasets;
+        charts[canvasId].update();
+        return;
+      }
+
+      const ctx = document.getElementById(canvasId).getContext("2d");
+      charts[canvasId] = new Chart(ctx, {
+        type,
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 20, right: 28 } },
+          onHover: (event, elements) => {
+            event.native.target.style.cursor = elements.length ? "pointer" : "default";
+          },
+          plugins: {
+            legend: {
+              labels: { color: "#27272a", font: { family: "Inter", size: 11 } }
+            }
+          },
+          ...extraOptions
+        }
+      });
+    }
+
+    function updateCharts(data) {
+      // 1. Modelos Ducati (Rojo Ducati Corse)
+      const modCounts = countBy(data, "modelo");
+      renderOrUpdateChart(
+        "chartModelo", "bar",
+        modCounts.map(m => m[0]),
+        [{
+          label: "Unidades",
+          data: modCounts.map(m => m[1]),
+          backgroundColor: "#cc0000",
+          hoverBackgroundColor: "#990000",
+          borderRadius: 6
+        }],
+        {
+          indexAxis: "y",
+          plugins: {
+            legend: { display: false },
+            datalabels: {
+              anchor: "end",
+              align: "end",
+              color: "#18181b",
+              font: { weight: "bold", size: 11 }
+            }
+          },
+          scales: {
+            x: { beginAtZero: true, ticks: { stepSize: 1, color: "#52525b" }, grid: { color: "#f4f4f5" } },
+            y: { ticks: { color: "#18181b", font: { size: 11, weight: "600" } }, grid: { display: false } }
+          },
+          onClick: (_, elements, chart) => {
+            if (elements.length > 0) {
+              const clickedMod = chart.data.labels[elements[0].index];
+              activeExactModel = activeExactModel === clickedMod ? "ALL" : clickedMod;
+              applyFilters(true);
+            }
+          }
+        }
+      );
+
+      // 2. Colores / Livery (Representación fiel de cada color Ducati)
+      const colCounts = countBy(data, "color");
+      const liveryPalette = {
+        "RED": "#cc0000",
+        "R LIVERY": "#990000",
+        "MATT STAR WHITE SILK": "#e4e4e7",
+        "JADE GREEN LIVERY": "#059669",
+        "STORM GREEN": "#3f6212",
+        "NEGRO": "#18181b"
+      };
+
+      renderOrUpdateChart(
+        "chartColor", "bar",
+        colCounts.map(c => c[0]),
+        [{
+          label: "Motocicletas",
+          data: colCounts.map(c => c[1]),
+          backgroundColor: colCounts.map(c => liveryPalette[c[0].toUpperCase()] || "#71717a"),
+          borderColor: "#a1a1aa",
+          borderWidth: 1,
+          borderRadius: 6
+        }],
+        {
+          plugins: {
+            legend: { display: false },
+            datalabels: {
+              anchor: "end",
+              align: "end",
+              color: "#18181b",
+              font: { weight: "bold", size: 11 }
+            }
+          },
+          scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 1, color: "#52525b" }, grid: { color: "#f4f4f5" } },
+            x: { ticks: { color: "#18181b", font: { size: 10, weight: "500" } }, grid: { display: false } }
+          },
+          onClick: (_, elements, chart) => {
+            if (elements.length > 0) {
+              const clickedCol = chart.data.labels[elements[0].index];
+              const sel = document.getElementById("filterColor");
+              sel.value = sel.value === clickedCol ? "ALL" : clickedCol;
+              applyFilters(true);
+            }
+          }
+        }
+      );
+
+      // 3. Año Modelo (Dona Ducati)
+      const yrCounts = countBy(data, "year");
+      const yrColors = {
+        "2027": "#cc0000",
+        "2026": "#18181b",
+        "2025": "#52525b",
+        "2024": "#a1a1aa"
+      };
+
+      renderOrUpdateChart(
+        "chartYear", "doughnut",
+        yrCounts.map(y => `Año ${y[0]}`),
+        [{
+          data: yrCounts.map(y => y[1]),
+          backgroundColor: yrCounts.map(y => yrColors[y[0]] || "#d4d4d8"),
+          borderColor: "#ffffff",
+          borderWidth: 2
+        }],
+        {
+          cutout: "58%",
+          plugins: {
+            legend: { position: "right" },
+            datalabels: {
+              color: "#ffffff",
+              font: { weight: "bold", size: 11 },
+              formatter: (val) => (val > 0 ? val : "")
+            }
+          },
+          onClick: (_, elements) => {
+            if (elements.length > 0) {
+              const clickedYr = yrCounts[elements[0].index][0];
+              activeYear = activeYear === clickedYr ? "ALL" : clickedYr;
+              document.getElementById("filterYear").value = activeYear;
+              applyFilters(true);
+            }
+          }
+        }
+      );
+
+      // 4. Estatus de Documentación (Semáforo)
+      let v = 0, a = 0, r = 0;
+      data.forEach(item => {
+        const s = getDocSemaphore(item).code;
+        if (s === "VERDE") v++;
+        else if (s === "AMBAR") a++;
+        else r++;
+      });
+
+      const semCodes = ["VERDE", "AMBAR", "ROJO"];
+      renderOrUpdateChart(
+        "chartSemaforo", "doughnut",
+        ["Emplacadas (VIN + Placa)", "Sin Placa (Con VIN)", "Por Asignar VIN"],
+        [{
+          data: [v, a, r],
+          backgroundColor: ["#10b981", "#f59e0b", "#cc0000"],
+          borderColor: "#ffffff",
+          borderWidth: 2
+        }],
+        {
+          cutout: "58%",
+          plugins: {
+            legend: { position: "right" },
+            datalabels: {
+              color: "#ffffff",
+              font: { weight: "bold", size: 12 },
+              formatter: (val) => (val > 0 ? val : "")
+            }
+          },
+          onClick: (_, elements) => {
+            if (elements.length > 0) {
+              const clickedSem = semCodes[elements[0].index];
+              activeSemaphore = activeSemaphore === clickedSem ? "ALL" : clickedSem;
+              applyFilters(true);
+            }
+          }
+        }
+      );
+    }
+
+    function openVehicleModal(index) {
+      const item = currentFilteredData[index];
+      if (!item) return;
+
+      const sem = getDocSemaphore(item);
+      const fam = getModelFamily(item.modelo);
+      document.getElementById("modalFamilia").textContent = fam === "NakedSport" ? "Sport / Naked" : fam;
+      const semBadge = document.getElementById("modalSemaforoBadge");
+      semBadge.textContent = sem.label;
+      semBadge.className = `px-2.5 py-0.5 rounded-full text-xs font-semibold border ${sem.badgeClass}`;
+
+      document.getElementById("modalTitulo").textContent = `${item.modelo} (${item.year})`;
+
+      const fields = [
+        ["# Registro", item.id],
+        ["Marca", "Ducati"],
+        ["Modelo", item.modelo],
+        ["Color / Livery", item.color],
+        ["Año Modelo", item.year],
+        ["VIN / Serial", item.vin || "Pendiente por asignar"],
+        ["Placa", item.placa || "Pendiente por emplacar"],
+        ["Estatus Documental", sem.label]
+      ];
+
+      document.getElementById("modalContenido").innerHTML = fields.map(([label, val]) => `
+        <div class="bg-zinc-50 border border-zinc-200/80 rounded-lg p-2.5">
+          <span class="block text-[11px] font-semibold uppercase text-zinc-500">${label}</span>
+          <span class="font-semibold text-zinc-900 break-all">${val}</span>
+        </div>
+      `).join("");
+
+      document.getElementById("vehicleModal").classList.remove("hidden");
+    }
+
+    function closeVehicleModal(e) {
+      if (!e || e.target.id === "vehicleModal") {
+        document.getElementById("vehicleModal").classList.add("hidden");
+      }
+    }
+
+    function renderTable(data) {
+      const tbody = document.getElementById("inventoryTableBody");
+
+      if (data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-zinc-500">No hay motocicletas que coincidan con esta selección.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = data.map((item, idx) => {
+        const sem = getDocSemaphore(item);
+        const isRed = item.color.toUpperCase().includes("RED") || item.color.toUpperCase().includes("LIVERY");
+        const colorDot = isRed ? "bg-[#cc0000]" : (item.color.toUpperCase().includes("GREEN") ? "bg-emerald-600" : (item.color.toUpperCase().includes("NEGRO") ? "bg-zinc-900" : "bg-zinc-300 border border-zinc-400"));
+
+        return `
+          <tr onclick="openVehicleModal(${idx})" title="Toca para ver la ficha técnica" class="hover:bg-red-50/50 transition cursor-pointer">
+            <td class="py-3 px-4 font-semibold text-zinc-500">${item.id}</td>
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-2">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-[#cc0000] text-white tracking-wider">DUC</span>
+                <span class="font-bold text-zinc-900">${item.modelo}</span>
+              </div>
+            </td>
+            <td class="py-3 px-4">
+              <span class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-800">
+                <span class="w-2.5 h-2.5 rounded-full ${colorDot}"></span>
+                ${item.color}
+              </span>
+            </td>
+            <td class="py-3 px-4 font-semibold text-zinc-800">${item.year}</td>
+            <td class="py-3 px-4 font-mono text-xs text-zinc-700">${item.vin || "—"}</td>
+            <td class="py-3 px-4 font-mono text-xs font-bold text-zinc-900">${item.placa || "—"}</td>
+            <td class="py-3 px-4">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap ${sem.badgeClass}">
+                <span class="w-2 h-2 rounded-full ${sem.dotClass}"></span>
+                ${sem.label}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function refreshUI() {
+      populateFilterOptions();
+      applyFilters(false);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("csvUrlInput").value = getSheetUrl();
+      fetchLiveSheetData();
+      setInterval(() => { fetchLiveSheetData(); }, 10000);
+    });
+  </script>
+</body>
+</html>
