@@ -13,7 +13,7 @@
     html { scroll-behavior: smooth; }
     body {
       font-family: 'Inter', sans-serif;
-      background-color: #f8f7f7; /* Blanco perla cálido claro */
+      background-color: #f8f7f7;
       color: #18181b;
     }
     .card-ducati {
@@ -21,8 +21,8 @@
       border: 1px solid #e4e4e7;
       box-shadow: 0 2px 10px -2px rgba(24, 24, 27, 0.05);
     }
-    .family-btn { transition: all 0.2s ease; cursor: pointer; }
-    .family-btn:hover { transform: translateY(-1px); border-color: #cc0000; }
+    .family-btn, .cond-btn { transition: all 0.2s ease; cursor: pointer; }
+    .family-btn:hover, .cond-btn:hover { transform: translateY(-1px); border-color: #cc0000; }
     .family-btn.active {
       background: linear-gradient(135deg, #cc0000 0%, #990000 100%);
       color: #ffffff;
@@ -31,6 +31,16 @@
     }
     .family-btn.active .fam-badge {
       background-color: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+    .cond-btn.active {
+      background-color: #18181b;
+      color: #ffffff;
+      border-color: #18181b;
+      box-shadow: 0 4px 12px -2px rgba(24, 24, 27, 0.25);
+    }
+    .cond-btn.active .cond-badge {
+      background-color: #cc0000;
       color: #ffffff;
     }
 
@@ -64,7 +74,6 @@
   <header class="bg-gradient-to-r from-[#cc0000] via-[#b80000] to-[#18181b] text-white shadow-sm border-b-2 border-[#cc0000]">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
       <div class="flex items-center gap-3.5">
-        <!-- Emblema Escudo Ducati Minimalista -->
         <div class="w-10 h-11 rounded-b-full rounded-t-md bg-white text-[#cc0000] flex flex-col items-center justify-center shadow-xs border border-red-200 shrink-0">
           <span class="text-[8px] font-extrabold tracking-widest uppercase">DUCATI</span>
           <div class="w-6 h-0.5 bg-[#cc0000] my-0.5 rounded-full"></div>
@@ -132,41 +141,63 @@
       <div id="syncErrorBox" class="hidden text-xs bg-amber-50 border border-amber-300 text-amber-900 rounded-lg px-3.5 py-2"></div>
     </section>
 
-    <!-- Selector de Familia Ducati + Semáforo de Estatus de Unidad -->
+    <!-- Selector de Familia + Condición (Nueva/Usada) + Semáforo Documental -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
       <!-- Vista por Familia Ducati -->
-      <div class="lg:col-span-6 card-ducati rounded-xl p-4 flex flex-col justify-between">
+      <div class="lg:col-span-5 card-ducati rounded-xl p-4 flex flex-col justify-between">
         <div class="mb-2.5 flex items-center justify-between">
           <span class="text-xs font-bold uppercase tracking-wider text-zinc-500">Gama / Familia Ducati</span>
-          <span class="text-[11px] text-zinc-400">Filtro independiente</span>
+          <span class="text-[11px] text-zinc-400">Filtro rápido</span>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <button id="btnFamALL" onclick="selectFamily('ALL')" class="family-btn active bg-zinc-50 border border-zinc-200 text-zinc-800 font-semibold text-xs py-2.5 px-2 rounded-xl flex items-center justify-center gap-1.5">
+          <button id="btnFamALL" onclick="selectFamily('ALL')" class="family-btn active bg-zinc-50 border border-zinc-200 text-zinc-800 font-semibold text-xs py-2.5 px-2 rounded-xl flex flex-col items-center justify-center gap-1">
             <span>Todas</span>
             <span id="countFamALL" class="fam-badge px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-[#cc0000]">0</span>
           </button>
-          <button id="btnFamMultistrada" onclick="selectFamily('Multistrada')" class="family-btn bg-zinc-50 border border-zinc-200 text-zinc-800 font-semibold text-xs py-2.5 px-2 rounded-xl flex items-center justify-center gap-1.5">
+          <button id="btnFamMultistrada" onclick="selectFamily('Multistrada')" class="family-btn bg-zinc-50 border border-zinc-200 text-zinc-800 font-semibold text-xs py-2.5 px-2 rounded-xl flex flex-col items-center justify-center gap-1">
             <span>Multistrada</span>
             <span id="countFamMultistrada" class="fam-badge px-2 py-0.5 rounded-full text-xs font-bold bg-zinc-200 text-zinc-800">0</span>
           </button>
-          <button id="btnFamDesertX" onclick="selectFamily('Desert X')" class="family-btn bg-zinc-50 border border-zinc-200 text-zinc-800 font-semibold text-xs py-2.5 px-2 rounded-xl flex items-center justify-center gap-1.5">
+          <button id="btnFamDesertX" onclick="selectFamily('Desert X')" class="family-btn bg-zinc-50 border border-zinc-200 text-zinc-800 font-semibold text-xs py-2.5 px-2 rounded-xl flex flex-col items-center justify-center gap-1">
             <span>Desert X</span>
             <span id="countFamDesertX" class="fam-badge px-2 py-0.5 rounded-full text-xs font-bold bg-zinc-200 text-zinc-800">0</span>
           </button>
-          <button id="btnFamNakedSport" onclick="selectFamily('NakedSport')" class="family-btn bg-zinc-50 border border-zinc-200 text-zinc-800 font-semibold text-xs py-2.5 px-2 rounded-xl flex items-center justify-center gap-1.5">
+          <button id="btnFamNakedSport" onclick="selectFamily('NakedSport')" class="family-btn bg-zinc-50 border border-zinc-200 text-zinc-800 font-semibold text-xs py-2.5 px-2 rounded-xl flex flex-col items-center justify-center gap-1">
             <span>Sport/Naked</span>
             <span id="countFamNakedSport" class="fam-badge px-2 py-0.5 rounded-full text-xs font-bold bg-zinc-200 text-zinc-800">0</span>
           </button>
         </div>
       </div>
 
+      <!-- Condición de Unidad: Nueva vs Usada -->
+      <div class="lg:col-span-3 card-ducati rounded-xl p-4 flex flex-col justify-between">
+        <div class="mb-2.5 flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-zinc-500">Condición</span>
+          <span class="text-[11px] text-zinc-400">Columna J</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="btnCondALL" onclick="selectCondition('ALL')" class="cond-btn active bg-zinc-50 border border-zinc-200 text-zinc-800 font-semibold text-xs py-2.5 px-1.5 rounded-xl flex flex-col items-center justify-center gap-1">
+            <span>Todas</span>
+            <span id="countCondALL" class="cond-badge px-2 py-0.5 rounded-full text-xs font-bold bg-zinc-200 text-zinc-800">0</span>
+          </button>
+          <button id="btnCondNUEVA" onclick="selectCondition('NUEVA')" class="cond-btn bg-zinc-50 border border-zinc-200 text-zinc-800 font-semibold text-xs py-2.5 px-1.5 rounded-xl flex flex-col items-center justify-center gap-1">
+            <span>Nuevas</span>
+            <span id="countCondNUEVA" class="cond-badge px-2 py-0.5 rounded-full text-xs font-bold bg-zinc-200 text-zinc-800">0</span>
+          </button>
+          <button id="btnCondUSADA" onclick="selectCondition('USADA')" class="cond-btn bg-zinc-50 border border-zinc-200 text-zinc-800 font-semibold text-xs py-2.5 px-1.5 rounded-xl flex flex-col items-center justify-center gap-1">
+            <span>Usadas</span>
+            <span id="countCondUSADA" class="cond-badge px-2 py-0.5 rounded-full text-xs font-bold bg-zinc-200 text-zinc-800">0</span>
+          </button>
+        </div>
+      </div>
+
       <!-- Semáforo de Documentación / Estatus Físico -->
-      <div class="lg:col-span-6 card-ducati rounded-xl p-4 flex flex-col justify-between">
+      <div class="lg:col-span-4 card-ducati rounded-xl p-4 flex flex-col justify-between">
         <div class="flex items-center justify-between mb-2.5">
-          <span class="text-xs font-bold uppercase tracking-wider text-zinc-500">Estatus de Documentación en Tienda</span>
+          <span class="text-xs font-bold uppercase tracking-wider text-zinc-500">Estatus Documental</span>
           <span class="text-[11px] text-[#cc0000] font-medium no-print">Toca para filtrar</span>
         </div>
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid grid-cols-2 gap-2">
           <button id="btnSemVERDE" onclick="selectSemaphore('VERDE')" class="kpi-btn rounded-xl p-2.5 border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/70 flex items-center justify-between">
             <div>
               <div class="flex items-center gap-1.5">
@@ -184,20 +215,9 @@
                 <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
                 <span class="text-xs font-bold text-amber-950">Sin Placa</span>
               </div>
-              <span class="text-[11px] text-amber-700 block mt-0.5">Con VIN asignado</span>
+              <span class="text-[11px] text-amber-700 block mt-0.5">Con VIN</span>
             </div>
             <span id="semAmbarCount" class="text-xl font-extrabold text-amber-900">0</span>
-          </button>
-
-          <button id="btnSemROJO" onclick="selectSemaphore('ROJO')" class="kpi-btn rounded-xl p-2.5 border border-red-200 bg-red-50/70 hover:bg-red-100/70 flex items-center justify-between">
-            <div>
-              <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#cc0000]"></span>
-                <span class="text-xs font-bold text-red-950">Por Asignar</span>
-              </div>
-              <span class="text-[11px] text-red-700 block mt-0.5">Sin VIN / Tránsito</span>
-            </div>
-            <span id="semRojoCount" class="text-xl font-extrabold text-[#cc0000]">0</span>
           </button>
         </div>
       </div>
@@ -320,15 +340,15 @@
       <div class="card-ducati rounded-xl p-5">
         <div class="flex items-start justify-between gap-2 mb-3">
           <div>
-            <h2 class="text-base font-bold text-zinc-900">Estatus de Documentación (Semáforo)</h2>
-            <p class="text-xs text-zinc-500">Emplacadas vs. Sin placa vs. Por asignar VIN</p>
+            <h2 class="text-base font-bold text-zinc-900">Condición: Nuevas vs. Usadas</h2>
+            <p class="text-xs text-zinc-500">Toca un segmento para filtrar por condición</p>
           </div>
-          <button id="clearChartSemaforo" onclick="clearChartFilter('semaforo')" class="hidden no-print text-xs font-semibold bg-red-100 hover:bg-red-200 text-[#cc0000] px-2.5 py-1 rounded-lg transition cursor-pointer whitespace-nowrap">
+          <button id="clearChartCondicion" onclick="clearChartFilter('condicion')" class="hidden no-print text-xs font-semibold bg-red-100 hover:bg-red-200 text-[#cc0000] px-2.5 py-1 rounded-lg transition cursor-pointer whitespace-nowrap">
             &times; Quitar filtro
           </button>
         </div>
         <div class="relative h-64">
-          <canvas id="chartSemaforo"></canvas>
+          <canvas id="chartCondicion"></canvas>
         </div>
       </div>
     </section>
@@ -356,7 +376,7 @@
           <select id="filterYear" onchange="onYearSelectChange()" class="text-xs rounded-lg border border-zinc-200 bg-white px-3 py-2 text-zinc-800 focus:outline-none focus:ring-2 focus:ring-[#cc0000]">
             <option value="ALL">Año: Todos</option>
           </select>
-          <input id="filterSearch" type="text" oninput="applyFilters()" placeholder="Buscar modelo, VIN, placa o color..."
+          <input id="filterSearch" type="text" oninput="applyFilters()" placeholder="Buscar modelo, VIN, placa, condición..."
             class="text-xs rounded-lg border border-zinc-200 bg-white px-3 py-2 text-zinc-800 focus:outline-none focus:ring-2 focus:ring-[#cc0000]" />
         </div>
       </div>
@@ -367,6 +387,7 @@
             <tr class="bg-zinc-100/90 text-zinc-700 text-xs uppercase tracking-wider border-b border-zinc-200">
               <th class="py-3 px-4 font-semibold">#</th>
               <th class="py-3 px-4 font-semibold">Modelo Ducati</th>
+              <th class="py-3 px-4 font-semibold">Condición</th>
               <th class="py-3 px-4 font-semibold">Color / Livery</th>
               <th class="py-3 px-4 font-semibold">Año</th>
               <th class="py-3 px-4 font-semibold">VIN / Serial</th>
@@ -388,6 +409,7 @@
         <div>
           <div class="flex items-center gap-2">
             <span id="modalFamilia" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-zinc-900 text-white"></span>
+            <span id="modalCondicionBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold"></span>
             <span id="modalSemaforoBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold"></span>
           </div>
           <h3 id="modalTitulo" class="text-xl font-extrabold text-zinc-900 mt-1.5"></h3>
@@ -409,35 +431,36 @@
     // Enlace de tu hoja de cálculo "Ducati Ventas e Inventario"
     const DEFAULT_SHEET_URL = "https://docs.google.com/spreadsheets/d/1HPoE_7RvBtS2EkLRk9IP7engAEDX0h7b9AgW0Q4Uc0k/edit";
     const TARGET_SHEET_NAME = "Inventario Tienda";
-    const STORAGE_KEY = "ducati_inventario_sheet_v1";
+    const STORAGE_KEY = "ducati_inventario_sheet_v2";
 
-    // Respaldo inicial exacto de la pestaña "Inventario Tienda" (sin precios)
+    // Respaldo exacto actualizado según la pestaña "Inventario Tienda" (sin precios)
     const FALLBACK_DATA = [
-      { id: "1", modelo: "PANIGALE V4 R", vin: "ZDMDAGZW3RB011661", color: "R LIVERY", year: "2024", placa: "" },
-      { id: "2", modelo: "HYPERMOTARD 698", vin: "ZDMBAS2N1SB003608", color: "RED", year: "2025", placa: "" },
-      { id: "3", modelo: "HYPERMOTARD 698", vin: "ZDMBAS2N7SB003516", color: "RED", year: "2025", placa: "" },
-      { id: "4", modelo: "MONSTER", vin: "ZDMMAMDT4SB011041", color: "RED", year: "2025", placa: "" },
-      { id: "5", modelo: "MONSTER", vin: "ZDMMAMDT8SB011043", color: "RED", year: "2025", placa: "" },
-      { id: "6", modelo: "MONSTER", vin: "ZDMMAMDT8SB011026", color: "RED", year: "2025", placa: "" },
-      { id: "7", modelo: "MONSTER", vin: "ZDMMAMDT3SB011015", color: "RED", year: "2025", placa: "" },
-      { id: "8", modelo: "DESMO 450 MX", vin: "ZDMRDWCK4TB001645", color: "RED", year: "2026", placa: "" },
-      { id: "9", modelo: "MULTISTRADA V4 RALLY RADAR", vin: "ZDMAAL4W0VB022579", color: "RED", year: "2027", placa: "AM8W41J" },
-      { id: "10", modelo: "MULTISTRADA V4 RALLY RADAR", vin: "ZDMAAL4W5VB022576", color: "JADE GREEN LIVERY", year: "2027", placa: "AM2R45J" },
-      { id: "11", modelo: "MULTISTRADA V4 RALLY RADAR", vin: "ZDMAAL4W3VB022575", color: "JADE GREEN LIVERY", year: "2027", placa: "AM2R49J" },
-      { id: "12", modelo: "DESERT X", vin: "ZDMXAUAT3VB001963", color: "MATT STAR WHITE SILK", year: "2027", placa: "AM2R46J" },
-      { id: "13", modelo: "DESERT X", vin: "ZDMXAUAT1VB001962", color: "MATT STAR WHITE SILK", year: "2027", placa: "AM8W42J" },
-      { id: "14", modelo: "DESERT X", vin: "ZDMXAUAT5VB001964", color: "MATT STAR WHITE SILK", year: "2027", placa: "AM8W40J" },
-      { id: "15", modelo: "MULTISTRADA V2 S", vin: "ZDMAAU9T8VB007168", color: "RED", year: "2027", placa: "AM2R47J" },
-      { id: "16", modelo: "MULTISTRADA V2 S", vin: "ZDMAAU9T4VB007202", color: "STORM GREEN", year: "2027", placa: "AM2R48J" },
-      { id: "17", modelo: "MULTISTRADA V2 S", vin: "", color: "NEGRO", year: "2024", placa: "" },
-      { id: "18", modelo: "MULTISTRADA V2 S", vin: "", color: "RED", year: "2024", placa: "" },
-      { id: "19", modelo: "DESERT X RALLY", vin: "", color: "RED", year: "2025", placa: "" },
-      { id: "20", modelo: "DESERT X", vin: "", color: "MATT STAR WHITE SILK", year: "2024", placa: "" }
+      { id: "1", modelo: "PANIGALE V4 R", vin: "ZDMDAGZW3RB011661", color: "R LIVERY", year: "2024", placa: "", condicion: "NUEVA" },
+      { id: "2", modelo: "HYPERMOTARD 698", vin: "ZDMBAS2N1SB003608", color: "RED", year: "2025", placa: "", condicion: "NUEVA" },
+      { id: "3", modelo: "HYPERMOTARD 698", vin: "ZDMBAS2N7SB003516", color: "RED", year: "2025", placa: "", condicion: "NUEVA" },
+      { id: "4", modelo: "MONSTER", vin: "ZDMMAMDT4SB011041", color: "RED", year: "2025", placa: "", condicion: "NUEVA" },
+      { id: "5", modelo: "MONSTER", vin: "ZDMMAMDT8SB011043", color: "RED", year: "2025", placa: "", condicion: "NUEVA" },
+      { id: "6", modelo: "MONSTER", vin: "ZDMMAMDT8SB011026", color: "RED", year: "2025", placa: "", condicion: "NUEVA" },
+      { id: "7", modelo: "MONSTER", vin: "ZDMMAMDT3SB011015", color: "RED", year: "2025", placa: "", condicion: "NUEVA" },
+      { id: "8", modelo: "DESMO 450 MX", vin: "ZDMRDWCK4TB001645", color: "RED", year: "2026", placa: "", condicion: "NUEVA" },
+      { id: "9", modelo: "MULTISTRADA V4 RALLY RADAR", vin: "ZDMAAL4W0VB022579", color: "RED", year: "2027", placa: "AM8W41J", condicion: "NUEVA" },
+      { id: "10", modelo: "MULTISTRADA V4 RALLY RADAR", vin: "ZDMAAL4W5VB022576", color: "JADE GREEN LIVERY", year: "2027", placa: "AM2R45J", condicion: "NUEVA" },
+      { id: "11", modelo: "MULTISTRADA V4 RALLY RADAR", vin: "ZDMAAL4W3VB022575", color: "JADE GREEN LIVERY", year: "2027", placa: "AM2R49J", condicion: "NUEVA" },
+      { id: "12", modelo: "DESERT X", vin: "ZDMXAUAT3VB001963", color: "MATT STAR WHITE SILK", year: "2027", placa: "AM2R46J", condicion: "NUEVA" },
+      { id: "13", modelo: "DESERT X", vin: "ZDMXAUAT1VB001962", color: "MATT STAR WHITE SILK", year: "2027", placa: "AM8W42J", condicion: "NUEVA" },
+      { id: "14", modelo: "DESERT X", vin: "ZDMXAUAT5VB001964", color: "MATT STAR WHITE SILK", year: "2027", placa: "AM8W40J", condicion: "NUEVA" },
+      { id: "15", modelo: "MULTISTRADA V2 S", vin: "ZDMAAU9T8VB007168", color: "RED", year: "2027", placa: "AM2R47J", condicion: "NUEVA" },
+      { id: "16", modelo: "MULTISTRADA V2 S", vin: "ZDMAAU9T4VB007202", color: "STORM GREEN", year: "2027", placa: "AM2R48J", condicion: "NUEVA" },
+      { id: "17", modelo: "MULTISTRADA V2 S", vin: "ZDMAAEXT5RB011239", color: "BLACK", year: "2024", placa: "AN5M30D", condicion: "USADA" },
+      { id: "18", modelo: "MULTISTRADA V2 S", vin: "ZDMAAEXT2RB011277", color: "RED", year: "2024", placa: "AN5M24D", condicion: "USADA" },
+      { id: "19", modelo: "DESERT X RALLY", vin: "ZDMXANDT8SB012552", color: "RED", year: "2025", placa: "AJ5N06T", condicion: "USADA" },
+      { id: "20", modelo: "DESERT X", vin: "ZDMXANDTXSB011032", color: "MATT STAR WHITE SILK", year: "2024", placa: "AI1O72R", condicion: "USADA" }
     ];
 
     let rawInventory = [...FALLBACK_DATA];
     let currentFilteredData = [...FALLBACK_DATA];
     let activeFamily = "ALL"; // ALL | Multistrada | Desert X | NakedSport
+    let activeCondition = "ALL"; // ALL | NUEVA | USADA
     let activeYear = "ALL";
     let activeExactModel = "ALL";
     let activeSemaphore = "ALL"; // ALL | VERDE | AMBAR | ROJO
@@ -447,7 +470,7 @@
       const m = (modelo || "").toUpperCase();
       if (m.includes("MULTISTRADA")) return "Multistrada";
       if (m.includes("DESERT")) return "Desert X";
-      return "NakedSport"; // Panigale, Hypermotard, Monster, Desmo 450 MX, Streetfighter, Scrambler
+      return "NakedSport";
     }
 
     function getDocSemaphore(item) {
@@ -569,28 +592,30 @@
       });
     }
 
-    // Lee dinámicamente los dos bloques de "Inventario Tienda" ignorando columnas de precios
+    // Lee dinámicamente "Inventario Tienda" incluyendo Condición (Columna J: NUEVA/USADA) y excluyendo precios
     function parseDucatiRows(rows) {
       const cleanRows = [];
-      let colMap = { modelo: 1, vin: 2, color: 3, year: 4, placa: 5 };
+      let colMap = { modelo: 1, vin: 2, color: 3, year: 4, placa: 5, condicion: 9 };
 
       for (let i = 0; i < rows.length; i++) {
         const r = rows[i];
         const normalizedCells = r.map(c => String(c || "").trim().toUpperCase());
 
-        // Detectar encabezados ("MODELO", "VIN", "COLOR", "AÑO", "PLACA") tanto en el bloque 1 como en el bloque 2
         const modIdx = normalizedCells.findIndex(c => c === "MODELO");
         if (modIdx !== -1) {
           const vinIdx = normalizedCells.findIndex(c => c === "VIN");
           const colIdx = normalizedCells.findIndex(c => c === "COLOR");
           const yrIdx = normalizedCells.findIndex(c => c === "AÑO" || c === "ANO");
           const plcIdx = normalizedCells.findIndex(c => c === "PLACA");
+          const condIdx = normalizedCells.findIndex(c => c === "CONDICION" || c === "CONDICIÓN" || c === "ESTADO" || c === "COLUMN 1");
+
           colMap = {
             modelo: modIdx,
             vin: vinIdx !== -1 ? vinIdx : modIdx + 1,
             color: colIdx !== -1 ? colIdx : modIdx + 2,
             year: yrIdx !== -1 ? yrIdx : modIdx + 3,
-            placa: plcIdx !== -1 ? plcIdx : -1
+            placa: plcIdx !== -1 ? plcIdx : modIdx + 4,
+            condicion: condIdx !== -1 ? condIdx : modIdx + 8
           };
           continue;
         }
@@ -603,7 +628,13 @@
         const yearVal = String(r[colMap.year] || "").trim();
         const placaVal = colMap.placa !== -1 ? String(r[colMap.placa] || "").trim() : "";
 
-        // Validar que sea una fila de motocicleta real (tiene color o año válido)
+        // Detectar NUEVA o USADA en la columna correspondiente o buscando la etiqueta en la fila
+        let condVal = colMap.condicion !== -1 ? String(r[colMap.condicion] || "").trim().toUpperCase() : "";
+        if (condVal !== "NUEVA" && condVal !== "USADA") {
+          const found = normalizedCells.find(c => c === "NUEVA" || c === "USADA");
+          condVal = found || "NUEVA";
+        }
+
         if (!colorVal && !yearVal) continue;
 
         cleanRows.push({
@@ -612,7 +643,8 @@
           vin: vinVal,
           color: colorVal || "Sin especificar",
           year: yearVal || "N/A",
-          placa: placaVal
+          placa: placaVal,
+          condicion: condVal
         });
       }
       return cleanRows;
@@ -645,7 +677,7 @@
         if (cleanRows.length > 0) {
           rawInventory = cleanRows;
           showError("");
-          document.getElementById("syncStatusHeader").textContent = `En Vivo • ${cleanRows.length} motocicletas en inventario`;
+          document.getElementById("syncStatusHeader").textContent = `En Vivo • ${cleanRows.length} motocicletas en tienda`;
           const now = new Date();
           document.getElementById("lastUpdated").textContent = "Act. " + now.toLocaleTimeString("es-VE", {
             hour: "2-digit", minute: "2-digit", second: "2-digit"
@@ -683,6 +715,23 @@
       });
     }
 
+    function selectCondition(cond) {
+      activeCondition = (activeCondition === cond && cond !== "ALL") ? "ALL" : cond;
+      updateConditionStyles();
+      applyFilters(false);
+    }
+
+    function updateConditionStyles() {
+      document.getElementById("countCondALL").textContent = rawInventory.length;
+      document.getElementById("countCondNUEVA").textContent = rawInventory.filter(i => i.condicion === "NUEVA").length;
+      document.getElementById("countCondUSADA").textContent = rawInventory.filter(i => i.condicion === "USADA").length;
+
+      ["ALL", "NUEVA", "USADA"].forEach(c => {
+        const btn = document.getElementById(`btnCond${c}`);
+        if (btn) btn.classList.toggle("active", activeCondition === c);
+      });
+    }
+
     function selectSemaphore(code) {
       activeSemaphore = activeSemaphore === code ? "ALL" : code;
       updateSemaphoreStyles();
@@ -690,7 +739,7 @@
     }
 
     function updateSemaphoreStyles() {
-      ["VERDE", "AMBAR", "ROJO"].forEach(c => {
+      ["VERDE", "AMBAR"].forEach(c => {
         const el = document.getElementById(`btnSem${c}`);
         if (el) {
           el.classList.toggle("ring-2", activeSemaphore === c);
@@ -726,6 +775,7 @@
         activeYear = "ALL";
         document.getElementById("filterYear").value = "ALL";
       }
+      if (type === "condicion") activeCondition = "ALL";
       if (type === "semaforo") activeSemaphore = "ALL";
       if (type === "family") activeFamily = "ALL";
       if (type === "search") document.getElementById("filterSearch").value = "";
@@ -748,6 +798,7 @@
 
     function resetFilters() {
       activeFamily = "ALL";
+      activeCondition = "ALL";
       activeYear = "ALL";
       activeExactModel = "ALL";
       activeSemaphore = "ALL";
@@ -764,13 +815,14 @@
       document.getElementById("clearChartModelo").classList.toggle("hidden", activeExactModel === "ALL");
       document.getElementById("clearChartColor").classList.toggle("hidden", color === "ALL");
       document.getElementById("clearChartYear").classList.toggle("hidden", activeYear === "ALL");
-      document.getElementById("clearChartSemaforo").classList.toggle("hidden", activeSemaphore === "ALL");
+      document.getElementById("clearChartCondicion").classList.toggle("hidden", activeCondition === "ALL");
 
       const chips = [];
       if (activeFamily !== "ALL") {
         const famLabel = activeFamily === "NakedSport" ? "Sport / Naked" : activeFamily;
         chips.push({ label: `Familia: ${famLabel}`, type: "family" });
       }
+      if (activeCondition !== "ALL") chips.push({ label: `Condición: ${activeCondition}`, type: "condicion" });
       if (activeExactModel !== "ALL") chips.push({ label: `Modelo: ${activeExactModel}`, type: "modelo" });
       if (color !== "ALL") chips.push({ label: `Color: ${color}`, type: "color" });
       if (activeYear !== "ALL") chips.push({ label: `Año: ${activeYear}`, type: "year" });
@@ -803,23 +855,26 @@
       const search = document.getElementById("filterSearch").value.toLowerCase().trim();
 
       updateFamilyStyles();
+      updateConditionStyles();
       updateYearStyles();
       updateSemaphoreStyles();
       updateActiveFiltersBar();
 
-      const familyBase = activeFamily === "ALL"
-        ? rawInventory
-        : rawInventory.filter(item => getModelFamily(item.modelo) === activeFamily);
+      const scopeBase = rawInventory.filter(item => {
+        if (activeFamily !== "ALL" && getModelFamily(item.modelo) !== activeFamily) return false;
+        if (activeCondition !== "ALL" && item.condicion !== activeCondition) return false;
+        return true;
+      });
 
-      updateKPIsAndSemaphores(familyBase);
+      updateKPIsAndSemaphores(scopeBase);
 
-      const filtered = familyBase.filter(item => {
+      const filtered = scopeBase.filter(item => {
         if (activeYear !== "ALL" && item.year !== activeYear) return false;
         if (activeExactModel !== "ALL" && item.modelo !== activeExactModel) return false;
         if (activeSemaphore !== "ALL" && getDocSemaphore(item).code !== activeSemaphore) return false;
         if (color !== "ALL" && item.color !== color) return false;
         if (search) {
-          const hay = `${item.modelo} ${item.vin} ${item.placa} ${item.color} ${item.year}`.toLowerCase();
+          const hay = `${item.modelo} ${item.vin} ${item.placa} ${item.color} ${item.year} ${item.condicion}`.toLowerCase();
           if (!hay.includes(search)) return false;
         }
         return true;
@@ -856,17 +911,15 @@
       document.getElementById("kpi2024").textContent = y2024;
       document.getElementById("kpi2024Pct").textContent = pct(y2024);
 
-      let verde = 0, ambar = 0, rojo = 0;
+      let verde = 0, ambar = 0;
       data.forEach(item => {
         const s = getDocSemaphore(item).code;
         if (s === "VERDE") verde++;
         else if (s === "AMBAR") ambar++;
-        else rojo++;
       });
 
       document.getElementById("semVerdeCount").textContent = verde;
       document.getElementById("semAmbarCount").textContent = ambar;
-      document.getElementById("semRojoCount").textContent = rojo;
     }
 
     function updateDetailHeader(filtered) {
@@ -875,11 +928,12 @@
       const subEl = document.getElementById("detalleSubtitle");
 
       const famTag = activeFamily === "ALL" ? "Toda la Gama Ducati" : (activeFamily === "NakedSport" ? "Sport & Naked" : activeFamily);
+      const condTag = activeCondition !== "ALL" ? ` • ${activeCondition}` : "";
       const yrTag = activeYear !== "ALL" ? ` • Año ${activeYear}` : "";
       const modTag = activeExactModel !== "ALL" ? ` • ${activeExactModel}` : "";
       const semNames = { ALL: "", VERDE: " • Emplacadas", AMBAR: " • Sin Placa", ROJO: " • Por Asignar VIN" };
 
-      titleEl.textContent = `${famTag}${yrTag}${modTag}${semNames[activeSemaphore]}`;
+      titleEl.textContent = `${famTag}${condTag}${yrTag}${modTag}${semNames[activeSemaphore]}`;
       badgeEl.textContent = `${filtered.length} ${filtered.length === 1 ? "moto" : "motos"}`;
 
       if (filtered.length > 0) {
@@ -931,7 +985,7 @@
     }
 
     function updateCharts(data) {
-      // 1. Modelos Ducati (Rojo Ducati Corse)
+      // 1. Modelos Ducati
       const modCounts = countBy(data, "modelo");
       renderOrUpdateChart(
         "chartModelo", "bar",
@@ -968,7 +1022,7 @@
         }
       );
 
-      // 2. Colores / Livery (Representación fiel de cada color Ducati)
+      // 2. Colores / Livery
       const colCounts = countBy(data, "color");
       const liveryPalette = {
         "RED": "#cc0000",
@@ -976,6 +1030,7 @@
         "MATT STAR WHITE SILK": "#e4e4e7",
         "JADE GREEN LIVERY": "#059669",
         "STORM GREEN": "#3f6212",
+        "BLACK": "#18181b",
         "NEGRO": "#18181b"
       };
 
@@ -1015,7 +1070,7 @@
         }
       );
 
-      // 3. Año Modelo (Dona Ducati)
+      // 3. Año Modelo
       const yrCounts = countBy(data, "year");
       const yrColors = {
         "2027": "#cc0000",
@@ -1054,22 +1109,17 @@
         }
       );
 
-      // 4. Estatus de Documentación (Semáforo)
-      let v = 0, a = 0, r = 0;
-      data.forEach(item => {
-        const s = getDocSemaphore(item).code;
-        if (s === "VERDE") v++;
-        else if (s === "AMBAR") a++;
-        else r++;
-      });
+      // 4. Condición (Nuevas vs Usadas)
+      const nuevas = data.filter(i => i.condicion === "NUEVA").length;
+      const usadas = data.filter(i => i.condicion === "USADA").length;
+      const condCodes = ["NUEVA", "USADA"];
 
-      const semCodes = ["VERDE", "AMBAR", "ROJO"];
       renderOrUpdateChart(
-        "chartSemaforo", "doughnut",
-        ["Emplacadas (VIN + Placa)", "Sin Placa (Con VIN)", "Por Asignar VIN"],
+        "chartCondicion", "doughnut",
+        ["Nuevas (0 km)", "Usadas / Seminuevas"],
         [{
-          data: [v, a, r],
-          backgroundColor: ["#10b981", "#f59e0b", "#cc0000"],
+          data: [nuevas, usadas],
+          backgroundColor: ["#cc0000", "#18181b"],
           borderColor: "#ffffff",
           borderWidth: 2
         }],
@@ -1085,8 +1135,8 @@
           },
           onClick: (_, elements) => {
             if (elements.length > 0) {
-              const clickedSem = semCodes[elements[0].index];
-              activeSemaphore = activeSemaphore === clickedSem ? "ALL" : clickedSem;
+              const clickedCond = condCodes[elements[0].index];
+              activeCondition = activeCondition === clickedCond ? "ALL" : clickedCond;
               applyFilters(true);
             }
           }
@@ -1101,6 +1151,13 @@
       const sem = getDocSemaphore(item);
       const fam = getModelFamily(item.modelo);
       document.getElementById("modalFamilia").textContent = fam === "NakedSport" ? "Sport / Naked" : fam;
+
+      const condBadge = document.getElementById("modalCondicionBadge");
+      condBadge.textContent = item.condicion;
+      condBadge.className = item.condicion === "USADA"
+        ? "px-2.5 py-0.5 rounded-full text-xs font-bold bg-zinc-200 text-zinc-900"
+        : "px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-[#cc0000]";
+
       const semBadge = document.getElementById("modalSemaforoBadge");
       semBadge.textContent = sem.label;
       semBadge.className = `px-2.5 py-0.5 rounded-full text-xs font-semibold border ${sem.badgeClass}`;
@@ -1109,7 +1166,7 @@
 
       const fields = [
         ["# Registro", item.id],
-        ["Marca", "Ducati"],
+        ["Condición", item.condicion],
         ["Modelo", item.modelo],
         ["Color / Livery", item.color],
         ["Año Modelo", item.year],
@@ -1138,14 +1195,25 @@
       const tbody = document.getElementById("inventoryTableBody");
 
       if (data.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-zinc-500">No hay motocicletas que coincidan con esta selección.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-zinc-500">No hay motocicletas que coincidan con esta selección.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = data.map((item, idx) => {
         const sem = getDocSemaphore(item);
-        const isRed = item.color.toUpperCase().includes("RED") || item.color.toUpperCase().includes("LIVERY");
-        const colorDot = isRed ? "bg-[#cc0000]" : (item.color.toUpperCase().includes("GREEN") ? "bg-emerald-600" : (item.color.toUpperCase().includes("NEGRO") ? "bg-zinc-900" : "bg-zinc-300 border border-zinc-400"));
+        const colUpper = item.color.toUpperCase();
+        const isRed = colUpper.includes("RED") || colUpper.includes("LIVERY");
+        const colorDot = isRed
+          ? "bg-[#cc0000]"
+          : (colUpper.includes("GREEN")
+            ? "bg-emerald-600"
+            : ((colUpper.includes("BLACK") || colUpper.includes("NEGRO"))
+              ? "bg-zinc-900"
+              : "bg-zinc-300 border border-zinc-400"));
+
+        const condPill = item.condicion === "USADA"
+          ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-zinc-200 text-zinc-900">USADA</span>`
+          : `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-red-50 text-[#cc0000] border border-red-200">NUEVA</span>`;
 
         return `
           <tr onclick="openVehicleModal(${idx})" title="Toca para ver la ficha técnica" class="hover:bg-red-50/50 transition cursor-pointer">
@@ -1156,6 +1224,7 @@
                 <span class="font-bold text-zinc-900">${item.modelo}</span>
               </div>
             </td>
+            <td class="py-3 px-4">${condPill}</td>
             <td class="py-3 px-4">
               <span class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-800">
                 <span class="w-2.5 h-2.5 rounded-full ${colorDot}"></span>
